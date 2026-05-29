@@ -1409,6 +1409,9 @@
         .chevron:hover { background: var(--yellow-lt); color: #1a1a1a; }
         .chevron .icon { width: 16px; height: 16px; }
 
+        /* Single-section cards — hide the collapse chevron entirely */
+        .expandable-card--solo .chevron { display: none !important; }
+
         .expandable-card.expanded .chevron {
             transform: rotate(180deg);
             color: var(--primary);
@@ -3256,7 +3259,7 @@
                         <span class="ocr-review-banner-text" style="color:#16a34a;">Trading License uploaded successfully.</span>
                     </div>
                     <!-- Expandable: Company Details -->
-                    <div class="expandable-card expanded" id="cardCompanyDetails" style="margin-bottom:0;">
+                    <div class="expandable-card expandable-card--solo expanded" id="cardCompanyDetails" style="margin-bottom:0;">
                         <div class="card-header">
                             <div class="card-header-left">
                                 <div class="completion-circle">
@@ -3397,7 +3400,7 @@
                         <div class="ds-page-title">Beneficial Owners</div>
                         <div class="ds-page-sub">Add all beneficial owners and upload their NINs</div>
                     </div>
-                    <div class="expandable-card expanded" id="cardBeneficialOwners" style="margin-bottom:0;">
+                    <div class="expandable-card expandable-card--solo expanded" id="cardBeneficialOwners" style="margin-bottom:0;">
                         <div class="card-header">
                             <div class="card-header-left">
                                 <div class="completion-circle">
@@ -3437,7 +3440,7 @@
                     <div class="ds-page-title">Contact Details</div>
                     <div class="ds-page-sub" id="step3Sub">Who should we reach regarding this policy?</div>
                 </div>
-                <div class="expandable-card expanded" id="cardContactDetails">
+                <div class="expandable-card expandable-card--solo expanded" id="cardContactDetails">
                     <div class="card-header">
                         <div class="card-header-left">
                             <div class="completion-circle">
@@ -5059,7 +5062,11 @@
             const card = document.getElementById(cardId);
             if (!card) return;
             card.classList.add('complete');
-            card.classList.remove('expanded');
+            // Only collapse when there is a next card to open — single-section
+            // pages stay expanded so the user can still review/edit their answers.
+            if (nextCardId) {
+                card.classList.remove('expanded');
+            }
             const tw = card.querySelector('.card-title-wrapper');
             if (tw && !tw.querySelector('.completion-badge')) {
                 tw.innerHTML += '<div class="completion-badge">Completed</div>';
@@ -5760,7 +5767,10 @@
         function checkContactDetails() {
             if (document.getElementById('cardContactDetails')?.classList.contains('complete')) return;
             const f = id => (document.getElementById(id)?.value || '').trim();
-            if (f('contactPerson') && f('contactEmail') && f('contactPhone')) {
+            const phoneDigits = f('contactPhone').replace(/\D/g, '');
+            const emailValid  = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f('contactEmail'));
+            const phoneValid  = phoneDigits.length === 9 || phoneDigits.length === 10;
+            if (f('contactPerson') && emailValid && phoneValid) {
                 _markCardComplete('cardContactDetails', null);
             }
         }
@@ -5768,7 +5778,8 @@
         function checkPremiumInfo() {
             if (document.getElementById('cardPremiumInfo')?.classList.contains('complete')) return;
             const f = id => (document.getElementById(id)?.value || '').trim();
-            if (f('sumInsured') && f('policyStartDate')) {
+            const amount = parseFloat(f('sumInsured').replace(/,/g, ''));
+            if (amount > 0 && f('policyStartDate')) {
                 _markCardComplete('cardPremiumInfo', 'cardBankDetails');
             }
         }
@@ -5776,7 +5787,9 @@
         function checkBankDetails() {
             if (document.getElementById('cardBankDetails')?.classList.contains('complete')) return;
             const f = id => (document.getElementById(id)?.value || '').trim();
-            if (f('bankAccountName') && f('bankName') && f('bankAccountNumber')) {
+            const acctDigits = f('bankAccountNumber').replace(/\D/g, '');
+            // Require at least 8 digits for a valid account number
+            if (f('bankAccountName') && f('bankName') && acctDigits.length >= 8) {
                 _markCardComplete('cardBankDetails', null);
             }
         }
